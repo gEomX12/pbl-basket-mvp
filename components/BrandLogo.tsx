@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { brandFont } from '@/lib/fonts';
 
 const LOGO = '/logo.webp';
 
@@ -33,8 +34,8 @@ export default function BrandLogo({ onClick }: { onClick?: () => void }) {
         <span className="overflow-hidden">
           <span className="block -translate-x-2 whitespace-nowrap leading-tight opacity-0 transition-all delay-75 duration-300 ease-in-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
             <span className="block text-base font-black tracking-tight text-accent">PBL</span>
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
-              Павлодар
+            <span className={`${brandFont.className} block text-[10px] font-black uppercase tracking-[0.25em] text-accent`}>
+              Statix
             </span>
           </span>
         </span>

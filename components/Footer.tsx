@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { CURRENT_SEASON } from '@/lib/league-data';
+import { brandFont } from '@/lib/fonts';
 
 export const CONTACT_EMAIL = 'pblbasketinfo@gmail.com';
 
@@ -41,8 +42,8 @@ export default function Footer() {
             />
             <span className="leading-tight">
               <span className="block text-base font-black text-accent">PBL</span>
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
-                Павлодар
+              <span className={`${brandFont.className} block text-[11px] font-black uppercase tracking-[0.25em] text-accent`}>
+                Statix
               </span>
             </span>
           </Link>
