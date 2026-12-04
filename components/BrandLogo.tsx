@@ -34,8 +34,9 @@ export default function BrandLogo({ onClick }: { onClick?: () => void }) {
         <span className="overflow-hidden">
           <span className="block -translate-x-2 whitespace-nowrap leading-tight opacity-0 transition-all delay-75 duration-300 ease-in-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
             <span className="block text-base font-black tracking-tight text-accent">PBL</span>
-            <span className={`${brandFont.className} block text-[10px] font-black uppercase tracking-[0.25em] text-accent`}>
+            <span className={`${brandFont.className} flex items-baseline text-[10px] font-black uppercase tracking-[0.25em] text-accent`}>
               Statix
+              <span aria-hidden className="-ml-[0.1em] inline-block h-[0.3em] w-[0.3em] rounded-full bg-accent" />
             </span>
           </span>
         </span>

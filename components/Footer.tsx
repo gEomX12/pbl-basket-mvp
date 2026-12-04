@@ -42,8 +42,9 @@ export default function Footer() {
             />
             <span className="leading-tight">
               <span className="block text-base font-black text-accent">PBL</span>
-              <span className={`${brandFont.className} block text-[11px] font-black uppercase tracking-[0.25em] text-accent`}>
+              <span className={`${brandFont.className} flex items-baseline text-[11px] font-black uppercase tracking-[0.25em] text-accent`}>
                 Statix
+                <span aria-hidden className="-ml-[0.1em] inline-block h-[0.3em] w-[0.3em] rounded-full bg-accent" />
               </span>
             </span>
           </Link>
