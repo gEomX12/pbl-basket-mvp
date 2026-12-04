@@ -43,6 +43,19 @@ create table if not exists public.applications (
   comment      text not null default ''
 );
 
+-- Лимиты длины: защита от мусорных заявок огромного размера.
+-- Совпадают с APPLICATION_LIMITS в lib/applications.ts.
+alter table public.applications drop constraint if exists applications_length_check;
+alter table public.applications add constraint applications_length_check check (
+  char_length(team_name)    between 2 and 100 and
+  char_length(captain_name) between 2 and 100 and
+  char_length(phone)        <= 30   and
+  char_length(email)        <= 254  and
+  char_length(division)     <= 50   and
+  char_length(roster)       between 1 and 3000 and
+  char_length(comment)      <= 1000
+);
+
 alter table public.applications enable row level security;
 
 -- Открытая форма для капитанов: только вставка, без чтения.

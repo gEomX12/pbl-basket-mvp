@@ -11,6 +11,22 @@ import type { TeamRequest } from '@/types/match';
  * читать чужие заявки с клиента нельзя, там персональные данные.
  */
 
+/**
+ * Максимальная длина полей заявки. Те же лимиты стоят в базе
+ * (`supabase/schema.sql`), так что скриптом длиннее не отправить.
+ */
+export const APPLICATION_LIMITS = {
+  teamName: 100,
+  captain: 100,
+  phone: 30,
+  email: 254,
+  division: 50,
+  roster: 3000,
+  comment: 1000,
+  /** Одно имя игрока — в составе их до 20 */
+  playerName: 60,
+} as const;
+
 export interface ApplicationInput {
   teamName: string;
   captain: string;

@@ -5,7 +5,7 @@ import { useLeague } from '@/lib/providers';
 import { useClientStore, useHydrated } from '@/lib/client-store';
 import { DRAFT_KEYS, clearDraft, loadDraft, saveDraft } from '@/lib/form-draft';
 import { loadRequests, saveRequest } from '@/lib/storage';
-import { submitApplication } from '@/lib/applications';
+import { APPLICATION_LIMITS as LIMITS, submitApplication } from '@/lib/applications';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { fmtDate } from '@/lib/format';
 import { CONTACT_EMAIL } from '@/components/Footer';
@@ -199,6 +199,8 @@ function RequestForm({
     });
     if (filled(form.players).length < MIN_PLAYERS) {
       next.players = `Нужно минимум ${MIN_PLAYERS} игроков`;
+    } else if (rosterText(form.players).length > LIMITS.roster) {
+      next.players = 'Состав получился слишком длинным — сократите имена или число игроков';
     }
     setErrors(next);
     setRowErrors(rows);
@@ -264,6 +266,7 @@ function RequestForm({
               <input
                 value={form.teamName}
                 onChange={(event) => set('teamName', event.target.value)}
+                maxLength={LIMITS.teamName}
                 className={inputClass}
                 placeholder="Например, Ertys Warriors"
               />
@@ -275,6 +278,7 @@ function RequestForm({
               <input
                 value={form.captain}
                 onChange={(event) => set('captain', event.target.value)}
+                maxLength={LIMITS.captain}
                 className={inputClass}
                 placeholder="Фамилия и имя"
               />
@@ -286,6 +290,7 @@ function RequestForm({
               <input
                 value={form.phone}
                 onChange={(event) => set('phone', event.target.value)}
+                maxLength={LIMITS.phone}
                 className={inputClass}
                 placeholder="+7 777 123 45 67"
                 inputMode="tel"
@@ -298,6 +303,7 @@ function RequestForm({
               <input
                 value={form.email}
                 onChange={(event) => set('email', event.target.value)}
+                maxLength={LIMITS.email}
                 className={inputClass}
                 placeholder="team@mail.kz"
                 inputMode="email"
@@ -344,6 +350,7 @@ function RequestForm({
                   <input
                     value={row.name}
                     onChange={(event) => setPlayer(index, { name: event.target.value })}
+                    maxLength={LIMITS.playerName}
                     className={`${inputClass} ${rowErrors[index] ? 'border-loss' : ''}`}
                     placeholder={`Игрок ${index + 1}`}
                     aria-label={`Фамилия и имя игрока ${index + 1}`}
@@ -392,6 +399,7 @@ function RequestForm({
             <textarea
               value={form.comment}
               onChange={(event) => set('comment', event.target.value)}
+              maxLength={LIMITS.comment}
               rows={3}
               className={`${inputClass} resize-y`}
               placeholder="Удобные дни для игр, форма, спонсоры…"
