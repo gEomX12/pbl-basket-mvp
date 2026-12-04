@@ -1,7 +1,8 @@
 'use client';
 
 import { getSupabase, isSupabaseConfigured, TABLES } from '@/lib/supabase';
-import type { TeamRequest } from '@/types/match';
+import { loadRequests, updateRequest } from '@/lib/storage';
+import type { ApplicationStatus, TeamRequest } from '@/types/match';
 
 /**
  * Заявки команд.
@@ -96,3 +97,82 @@ export async function submitApplication(input: ApplicationInput): Promise<Submit
 }
 
 export { isSupabaseConfigured };
+
+/* ------------------- Разбор заявок администратором ------------------- */
+
+/** Полная строка таблицы — её читает только администратор (RLS). */
+type FullRow = Row & {
+  id: number;
+  created_at: string;
+  status: ApplicationStatus | null;
+  reviewed_at: string | null;
+};
+
+const fromRow = (row: FullRow): TeamRequest => ({
+  id: String(row.id),
+  createdAt: row.created_at,
+  teamName: row.team_name,
+  captain: row.captain_name,
+  phone: row.phone,
+  email: row.email,
+  division: row.division,
+  roster: row.roster,
+  comment: row.comment,
+  status: row.status ?? 'new',
+  reviewedAt: row.reviewed_at,
+});
+
+export type ListResult =
+  | { ok: true; source: 'supabase' | 'local'; items: TeamRequest[] }
+  | { ok: false; error: string };
+
+/**
+ * Все заявки, свежие первыми. Без Supabase — локальные заявки этого браузера,
+ * чтобы страницу можно было проверить в демо-режиме.
+ */
+export async function listApplications(): Promise<ListResult> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: true, source: 'local', items: loadRequests() };
+
+  const { data, error } = await supabase
+    .from(TABLES.applications)
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(500);
+
+  if (error) {
+    return {
+      ok: false,
+      error: /status|column/i.test(error.message)
+        ? 'В базе нет колонки статуса. Выполните supabase/2026-12-applications-admin.sql в SQL Editor.'
+        : `Не удалось загрузить заявки: ${error.message}`,
+    };
+  }
+  return { ok: true, source: 'supabase', items: (data as FullRow[]).map(fromRow) };
+}
+
+export async function setApplicationStatus(
+  id: string,
+  status: ApplicationStatus,
+): Promise<{ ok: true; reviewedAt: string | null } | { ok: false; error: string }> {
+  const reviewedAt = status === 'new' ? null : new Date().toISOString();
+  const supabase = getSupabase();
+
+  if (!supabase) {
+    updateRequest(id, { status, reviewedAt });
+    return { ok: true, reviewedAt };
+  }
+
+  // select() после update: если RLS не пустил, вернётся пустой список, а не ошибка.
+  const { data, error } = await supabase
+    .from(TABLES.applications)
+    .update({ status, reviewed_at: reviewedAt })
+    .eq('id', Number(id))
+    .select('id');
+
+  if (error) return { ok: false, error: `Не удалось сохранить: ${error.message}` };
+  if (!data || data.length === 0) {
+    return { ok: false, error: 'Нет прав на изменение заявки — войдите как администратор.' };
+  }
+  return { ok: true, reviewedAt };
+}

@@ -33,6 +33,9 @@ export default function LoginPage() {
           </p>
           <div className="flex flex-wrap gap-2">
             <Link href="/scorer" className={btn.primary}>Открыть судейский столик</Link>
+            {judge.judge.isAdmin && (
+              <Link href="/applications" className={btn.ghost}>Заявки команд</Link>
+            )}
             <button type="button" onClick={() => void signOutJudge()} className={btn.ghost}>
               Выйти
             </button>

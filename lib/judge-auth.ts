@@ -31,7 +31,13 @@ export const judgeAuthMode: JudgeAuthMode = isSupabaseConfigured
 
 export const DEMO_JUDGE = { email: 'judge@pbl.local', password: 'judge', name: 'Демо-судья' };
 
-export type Judge = { id: string; email: string; name: string };
+export type Judge = {
+  id: string;
+  email: string;
+  name: string;
+  /** Администратор лиги: видит и разбирает заявки команд */
+  isAdmin: boolean;
+};
 
 export type JudgeState =
   | { status: 'loading' }
@@ -94,7 +100,7 @@ async function verify(session: Session | null): Promise<Verdict> {
   const email = user.email ?? '';
   const { data, error } = await supabase
     .from(TABLES.judges)
-    .select('name')
+    .select('name, is_admin')
     .eq('user_id', user.id)
     .maybeSingle();
 
@@ -102,7 +108,7 @@ async function verify(session: Session | null): Promise<Verdict> {
     // Сеть пропала посреди матча — не выкидываем судью со столика:
     // сессия подписана Supabase, а запись в базу всё равно проверит RLS.
     const cached = readLocal(NAME_CACHE_KEY);
-    return { state: { status: 'signed-in', judge: { id: user.id, email, name: cached || email } } };
+    return { state: { status: 'signed-in', judge: { id: user.id, email, name: cached || email, isAdmin: false } } };
   }
 
   if (!data) {
@@ -112,9 +118,12 @@ async function verify(session: Session | null): Promise<Verdict> {
     };
   }
 
-  const name = (data as { name: string | null }).name?.trim() || email;
+  const row = data as { name: string | null; is_admin: boolean | null };
+  const name = row.name?.trim() || email;
   writeLocal(NAME_CACHE_KEY, name);
-  return { state: { status: 'signed-in', judge: { id: user.id, email, name } } };
+  return {
+    state: { status: 'signed-in', judge: { id: user.id, email, name, isAdmin: Boolean(row.is_admin) } },
+  };
 }
 
 function start(): void {
@@ -124,7 +133,7 @@ function start(): void {
   if (judgeAuthMode === 'demo') {
     setState(
       readLocal(DEMO_SESSION_KEY)
-        ? { status: 'signed-in', judge: { id: 'demo', email: DEMO_JUDGE.email, name: DEMO_JUDGE.name } }
+        ? { status: 'signed-in', judge: { id: 'demo', email: DEMO_JUDGE.email, name: DEMO_JUDGE.name, isAdmin: true } }
         : SIGNED_OUT,
     );
     return;
@@ -187,7 +196,7 @@ export async function signInJudge(email: string, password: string): Promise<Sign
       return { ok: false, error: 'Неверный e-mail или пароль' };
     }
     writeLocal(DEMO_SESSION_KEY, '1');
-    setState({ status: 'signed-in', judge: { id: 'demo', email: DEMO_JUDGE.email, name: DEMO_JUDGE.name } });
+    setState({ status: 'signed-in', judge: { id: 'demo', email: DEMO_JUDGE.email, name: DEMO_JUDGE.name, isAdmin: true } });
     return { ok: true };
   }
 

@@ -12,6 +12,8 @@
 create table if not exists public.judges (
   user_id    uuid primary key references auth.users (id) on delete cascade,
   name       text        not null default '',
+  -- Администратор лиги: видит страницу «Заявки» на сайте
+  is_admin   boolean     not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -28,6 +30,9 @@ create policy "judges read own row"
 --   1. Authentication → Users → Add user (e-mail + пароль, Auto Confirm).
 --   2. insert into public.judges (user_id, name)
 --      select id, 'Иванов Иван' from auth.users where email = 'judge@example.com';
+--   3. Сделать судью администратором (видит страницу «Заявки»):
+--      update public.judges set is_admin = true
+--      where user_id = (select id from auth.users where email = 'judge@example.com');
 
 /* ------------------------- Заявки команд -------------------------- */
 
@@ -40,7 +45,9 @@ create table if not exists public.applications (
   email        text not null,
   division     text not null default '',
   roster       text not null,
-  comment      text not null default ''
+  comment      text not null default '',
+  status       text not null default 'new' check (status in ('new', 'accepted', 'rejected')),
+  reviewed_at  timestamptz
 );
 
 -- Лимиты длины: защита от мусорных заявок огромного размера.
@@ -58,12 +65,44 @@ alter table public.applications add constraint applications_length_check check (
 
 alter table public.applications enable row level security;
 
--- Открытая форма для капитанов: только вставка, без чтения.
+-- Администратор лиги — судья с is_admin. security definer: функция видит
+-- таблицу judges целиком, не завися от её политик.
+create or replace function public.is_league_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.judges where user_id = auth.uid() and is_admin);
+$$;
+
+revoke all on function public.is_league_admin() from public;
+grant execute on function public.is_league_admin() to authenticated;
+
+-- Открытая форма для капитанов: только новая заявка, без чтения.
 drop policy if exists "applications insert for everyone" on public.applications;
 create policy "applications insert for everyone"
   on public.applications for insert
   to anon, authenticated
-  with check (true);
+  with check (status = 'new' and reviewed_at is null);
+
+-- Читать и разбирать заявки — только администраторам, и менять можно лишь статус.
+drop policy if exists "applications read for admins" on public.applications;
+create policy "applications read for admins"
+  on public.applications for select
+  to authenticated
+  using (public.is_league_admin());
+
+drop policy if exists "applications update for admins" on public.applications;
+create policy "applications update for admins"
+  on public.applications for update
+  to authenticated
+  using (public.is_league_admin())
+  with check (public.is_league_admin());
+
+revoke update on public.applications from anon, authenticated;
+grant update (status, reviewed_at) on public.applications to authenticated;
 
 /* ----------------------- Живой протокол --------------------------- */
 
