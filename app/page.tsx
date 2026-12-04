@@ -191,16 +191,9 @@ export default function StandingsPage() {
       <aside className="min-w-0 space-y-4">
         {/* Единственный вход в столик — только для вошедшего судьи. */}
         {judge.status === 'signed-in' && (
-          <div className="grid gap-2">
-            <Link href="/scorer" className={`${btn.primary} w-full`}>
-              Судейский столик →
-            </Link>
-            {judge.judge.isAdmin && (
-              <Link href="/applications" className={`${btn.ghost} w-full`}>
-                Заявки команд
-              </Link>
-            )}
-          </div>
+          <Link href="/scorer" className={`${btn.primary} w-full`}>
+            Судейский столик →
+          </Link>
         )}
 
         <Card className="overflow-hidden">

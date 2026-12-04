@@ -72,12 +72,8 @@ export interface TeamRequest {
   division: string;
   roster: string;
   comment: string;
-  status: ApplicationStatus;
-  /** Когда администратор принял или отклонил заявку */
-  reviewedAt?: string | null;
+  status: 'new' | 'accepted';
 }
-
-export type ApplicationStatus = 'new' | 'accepted' | 'rejected';
 
 export interface LeagueLeader {
   key: string;

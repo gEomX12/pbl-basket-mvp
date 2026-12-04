@@ -97,11 +97,6 @@ export default function Header() {
               {userOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
                   <p className="border-b border-line px-4 py-2 text-[11px] text-muted">Судья · {account.email}</p>
-                  {account.isAdmin && (
-                    <Link href="/applications" onClick={closeAll} className="block px-4 py-2.5 text-sm hover:bg-surface2">
-                      Заявки команд
-                    </Link>
-                  )}
                   <Link href="/matches" onClick={closeAll} className="block px-4 py-2.5 text-sm hover:bg-surface2">
                     Архив протоколов
                   </Link>

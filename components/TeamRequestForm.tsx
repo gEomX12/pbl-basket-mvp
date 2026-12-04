@@ -446,7 +446,7 @@ function RequestForm({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-bold">{item.teamName}</span>
                     <span className="rounded-md bg-accentsoft px-2 py-0.5 text-[11px] font-bold text-accent">
-                      {item.status === 'accepted' ? 'Принята' : item.status === 'rejected' ? 'Отклонена' : 'На рассмотрении'}
+                      {item.status === 'new' ? 'На рассмотрении' : 'Принята'}
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-muted">

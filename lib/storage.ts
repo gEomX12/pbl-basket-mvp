@@ -89,14 +89,6 @@ export function saveRequest(request: TeamRequest): void {
   writeJson(KEYS.requests, [request, ...loadRequests()]);
 }
 
-/** Меняет статус заявки в локальной копии (режим без Supabase). */
-export function updateRequest(id: string, patch: Partial<TeamRequest>): void {
-  writeJson(
-    KEYS.requests,
-    loadRequests().map((item) => (item.id === id ? { ...item, ...patch } : item)),
-  );
-}
-
 /* ------------------------- Избранное ----------------------------- */
 
 export function loadFavorites(): string[] {
