@@ -43,7 +43,6 @@ export default function MatchesArchivePage() {
       <SectionTitle
         title="Архив матчей"
         subtitle={`Все сезоны и дивизионы · протоколов: ${filtered.length}`}
-        action={<Link href="/scorer" className={btn.ghost}>Новый протокол</Link>}
       />
 
       <input

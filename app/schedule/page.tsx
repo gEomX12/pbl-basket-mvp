@@ -132,11 +132,6 @@ export default function SchedulePage() {
       <SectionTitle
         title="Расписание и результаты"
         subtitle={`${division} · сезон ${season} · найдено матчей: ${filtered.length}`}
-        action={
-          <Link href="/scorer" className={btn.ghost}>
-            Транслировать матч
-          </Link>
-        }
       />
 
       <div className="mb-5 space-y-3">

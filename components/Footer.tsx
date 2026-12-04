@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { CURRENT_SEASON } from '@/lib/league-data';
 
@@ -32,12 +33,21 @@ export default function Footer() {
     <footer className="mt-12 border-t border-line bg-surface">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-black text-accentfg">
-              ПБЛ
+          <Link href="/" className="flex w-fit items-center gap-3">
+            <Image
+              src="/logo.webp"
+              alt="Логотип ПБЛ Павлодар"
+              width={48}
+              height={48}
+              className="h-12 w-12 rounded-full bg-surface2 object-contain ring-1 ring-line"
+            />
+            <span className="leading-tight">
+              <span className="block text-base font-black text-accent">PBL</span>
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
+                Павлодар
+              </span>
             </span>
-            <span className="text-sm font-black">ПБЛ Павлодар</span>
-          </div>
+          </Link>
           <p className="mt-3 text-xs leading-relaxed text-muted">
             Павлодарская баскетбольная лига — турниры, расписание и результаты матчей,
             турнирные таблицы, команды и статистика игроков.
@@ -65,22 +75,23 @@ export default function Footer() {
           <h2 className="mb-3 text-[11px] font-black uppercase tracking-widest text-muted">
             Контакты
           </h2>
-          <a
-            href={CONTACT_TELEGRAM_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accentfg transition hover:opacity-90"
-          >
-            Связаться — @{CONTACT_TELEGRAM}
-          </a>
-          <p className="mt-3 text-sm">
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="text-muted transition hover:text-accent"
-            >
-              {CONTACT_EMAIL}
-            </a>
-          </p>
+          <ul className="space-y-2 text-sm">
+            <li>
+              <a
+                href={CONTACT_TELEGRAM_URL}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="text-muted transition hover:text-accent"
+              >
+                Telegram @{CONTACT_TELEGRAM}
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="text-muted transition hover:text-accent">
+                {CONTACT_EMAIL}
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
 

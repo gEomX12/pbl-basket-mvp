@@ -6,6 +6,7 @@ import { useLeague } from '@/lib/providers';
 import { computeStandings, type StandingRow } from '@/lib/standings';
 import { aggregatePlayers } from '@/lib/league-stats';
 import TeamRequestForm from '@/components/TeamRequestForm';
+import { useJudge } from '@/lib/judge-auth';
 import { compareText, fmtDateShort, perGame, signed } from '@/lib/format';
 import {
   Card,
@@ -34,6 +35,7 @@ const COLUMNS: { key: SortKey; label: string; title: string }[] = [
 export default function StandingsPage() {
   const { matches, seasonMatches, stage, setStage, season, division, ready } = useLeague();
   const [sortKey, setSortKey] = useState<SortKey>('pts');
+  const judge = useJudge();
 
   const rows = useMemo(() => computeStandings(matches), [matches]);
 
@@ -187,6 +189,13 @@ export default function StandingsPage() {
       </section>
 
       <aside className="min-w-0 space-y-4">
+        {/* Единственный вход в столик — только для вошедшего судьи. */}
+        {judge.status === 'signed-in' && (
+          <Link href="/scorer" className={`${btn.primary} w-full`}>
+            Судейский столик →
+          </Link>
+        )}
+
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="text-sm font-black">Ближайшие матчи</h2>

@@ -281,10 +281,7 @@ export default function CompareView({
     return (
       <section>
         <SectionTitle title="Сравнение игроков" />
-        <EmptyState
-          text="Статистики пока нет — сравнивать некого."
-          action={<Link href="/scorer" className={btn.primary}>Открыть судейский столик</Link>}
-        />
+        <EmptyState text="Статистики пока нет — сравнивать некого." />
       </section>
     );
   }

@@ -13,17 +13,67 @@ import Toast, { type ToastTone } from '@/components/Toast';
 import { Card, SectionTitle, btn, inputClass, labelClass } from '@/components/ui';
 import type { TeamRequest } from '@/types/match';
 
-type Form = Omit<TeamRequest, 'id' | 'createdAt' | 'status'>;
+type PlayerRow = { name: string; number: string; position: string };
 
-const EMPTY: Form = {
+type Form = Omit<TeamRequest, 'id' | 'createdAt' | 'status' | 'roster'> & {
+  players: PlayerRow[];
+};
+
+const POSITIONS = [
+  'Разыгрывающий',
+  'Атакующий защитник',
+  'Лёгкий форвард',
+  'Тяжёлый форвард',
+  'Центровой',
+] as const;
+
+/** Сколько строк для игроков показываем сразу. */
+const START_ROWS = 6;
+const MIN_PLAYERS = 5;
+const MAX_PLAYERS = 20;
+
+const emptyRow = (): PlayerRow => ({ name: '', number: '', position: '' });
+const emptyRows = () => Array.from({ length: START_ROWS }, emptyRow);
+
+const EMPTY: Omit<Form, 'players'> = {
   teamName: '',
   captain: '',
   phone: '',
   email: '',
   division: '',
-  roster: '',
   comment: '',
 };
+
+const blankForm = (division: string): Form => ({ ...EMPTY, division, players: emptyRows() });
+
+const filled = (rows: PlayerRow[]) => rows.filter((row) => row.name.trim());
+
+/** В базу состав уходит текстом: «Фамилия Имя, номер, позиция» — по строке на игрока. */
+const rosterText = (rows: PlayerRow[]) =>
+  filled(rows)
+    .map((row) => [row.name.trim(), row.number.trim(), row.position].filter(Boolean).join(', '))
+    .join('\n');
+
+/** Старые черновики хранили состав одной строкой — разбираем её по полям. */
+function restoreDraft(draft: Partial<Form> & { roster?: string }): Partial<Form> {
+  if (Array.isArray(draft.players)) return draft;
+  const rows: PlayerRow[] = (draft.roster ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [name = '', number = '', ...rest] = line.split(',').map((part) => part.trim());
+      const position = rest.join(', ');
+      return {
+        name,
+        number: /^\d{1,2}$/.test(number) ? number : '',
+        position: POSITIONS.find((item) => item.toLowerCase() === position.toLowerCase()) ?? '',
+      };
+    });
+  const { roster: _roster, ...rest } = draft;
+  void _roster;
+  return { ...rest, players: [...rows, ...emptyRows()].slice(0, Math.max(START_ROWS, rows.length)) };
+}
 
 /** Готовый набор для демонстрации — заполняет форму в один клик. */
 const DEMO: Omit<Form, 'division'> = {
@@ -31,25 +81,24 @@ const DEMO: Omit<Form, 'division'> = {
   captain: 'Асылбек Жумагулов',
   phone: '+7 701 345 67 89',
   email: 'ertys.warriors@gmail.com',
-  roster: [
-    'Жумагулов Асылбек, 7, разыгрывающий',
-    'Ковалёв Денис, 10, атакующий защитник',
-    'Темирбаев Санжар, 14, лёгкий форвард',
-    'Шмидт Виктор, 23, тяжёлый форвард',
-    'Оспанов Ержан, 32, центровой',
-    'Калиев Мирас, 5, защитник',
-    'Лаптев Григорий, 8, форвард',
-    'Нурпеисов Диас, 11, защитник',
-    'Беляев Станислав, 21, центровой',
-    'Садвакасов Алишер, 44, форвард',
-  ].join('\n'),
+  players: [
+    { name: 'Жумагулов Асылбек', number: '7', position: 'Разыгрывающий' },
+    { name: 'Ковалёв Денис', number: '10', position: 'Атакующий защитник' },
+    { name: 'Темирбаев Санжар', number: '14', position: 'Лёгкий форвард' },
+    { name: 'Шмидт Виктор', number: '23', position: 'Тяжёлый форвард' },
+    { name: 'Оспанов Ержан', number: '32', position: 'Центровой' },
+    { name: 'Калиев Мирас', number: '5', position: 'Атакующий защитник' },
+    { name: 'Лаптев Григорий', number: '8', position: 'Лёгкий форвард' },
+    { name: 'Беляев Станислав', number: '21', position: 'Центровой' },
+  ],
   comment: 'Играем с 2021 года, свой зал в Павлодаре. Удобные дни — суббота и воскресенье.',
 };
 
 const NO_REQUESTS: TeamRequest[] = [];
 
 const isBlank = (value: Form) =>
-  Object.entries(value).every(([key, text]) => key === 'division' || !String(text).trim());
+  Object.entries(value).every(([key, text]) => key === 'division' || key === 'players' || !String(text).trim()) &&
+  value.players.every((row) => !row.name.trim() && !row.number.trim() && !row.position);
 
 /** Кнопка автозаполнения нужна только при разработке — на сайте её нет. */
 const SHOW_DEMO = process.env.NODE_ENV === 'development';
@@ -65,16 +114,17 @@ function RequestForm({
   initial,
   canPersist,
 }: {
-  initial: Form | null;
+  initial: Partial<Form> | null;
   canPersist: boolean;
 }) {
   const { divisions } = useLeague();
   const [form, setForm] = useState<Form>(() => ({
-    ...EMPTY,
-    division: divisions[0],
+    ...blankForm(divisions[0]),
     ...(initial ?? {}),
   }));
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
+  /** Ошибки по строкам состава: индекс → текст. */
+  const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
   const history = useClientStore('requests', loadRequests, NO_REQUESTS);
@@ -96,16 +146,63 @@ function RequestForm({
     setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
+  const setPlayer = (index: number, patch: Partial<PlayerRow>) => {
+    setForm((prev) => ({
+      ...prev,
+      players: prev.players.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    }));
+    setErrors((prev) => ({ ...prev, players: undefined }));
+    setRowErrors((prev) => {
+      if (!(index in prev)) return prev;
+      const next = { ...prev };
+      delete next[index];
+      return next;
+    });
+  };
+
+  const addPlayer = () => {
+    setForm((prev) =>
+      prev.players.length >= MAX_PLAYERS ? prev : { ...prev, players: [...prev.players, emptyRow()] },
+    );
+  };
+
+  const removePlayer = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      players:
+        prev.players.length > 1
+          ? prev.players.filter((_, i) => i !== index)
+          : [emptyRow()],
+    }));
+    setRowErrors({});
+  };
+
   const validate = (): boolean => {
     const next: Partial<Record<keyof Form, string>> = {};
     if (form.teamName.trim().length < 2) next.teamName = 'Укажите название команды';
     if (form.captain.trim().length < 2) next.captain = 'Укажите имя капитана';
     if (!/^[+\d][\d\s()-]{6,}$/.test(form.phone.trim())) next.phone = 'Телефон в формате +7 777 123 45 67';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) next.email = 'Некорректный e-mail';
-    const players = form.roster.split('\n').map((line) => line.trim()).filter(Boolean);
-    if (players.length < 5) next.roster = 'Нужно минимум 5 игроков — по одному в строке';
+    const rows: Record<number, string> = {};
+    const seen = new Map<string, number>();
+    form.players.forEach((row, index) => {
+      const name = row.name.trim();
+      const number = row.number.trim();
+      if (!name) {
+        if (number || row.position) rows[index] = 'Укажите фамилию и имя';
+        return;
+      }
+      if (name.length < 2) rows[index] = 'Слишком короткое имя';
+      else if (number && !/^\d{1,2}$/.test(number)) rows[index] = 'Номер — от 0 до 99';
+      else if (number && seen.has(number)) rows[index] = `Номер ${number} уже занят`;
+      if (number) seen.set(number, index);
+    });
+    if (filled(form.players).length < MIN_PLAYERS) {
+      next.players = `Нужно минимум ${MIN_PLAYERS} игроков`;
+    }
     setErrors(next);
-    return Object.keys(next).length === 0;
+    setRowErrors(rows);
+    return Object.keys(next).length === 0 && Object.keys(rows).length === 0;
   };
 
   const submit = async (event: FormEvent) => {
@@ -113,7 +210,8 @@ function RequestForm({
     if (sending || !validate()) return;
 
     setSending(true);
-    const result = await submitApplication(form);
+    const { players, ...rest } = form;
+    const result = await submitApplication({ ...rest, roster: rosterText(players) });
     setSending(false);
 
     if (!result.ok) {
@@ -124,8 +222,9 @@ function RequestForm({
     // Локальная копия нужна только для списка «мои заявки» в этом браузере.
     saveRequest(result.request);
     clearDraft(DRAFT_KEYS.teamRequest);
-    setForm({ ...EMPTY, division: divisions[0] });
+    setForm(blankForm(divisions[0]));
     setErrors({});
+    setRowErrors({});
     showToast(
       result.stored === 'supabase'
         ? 'Заявка успешно отправлена! Администратор PBL свяжется с вами.'
@@ -137,10 +236,11 @@ function RequestForm({
   const fillDemo = () => {
     setForm({ ...DEMO, division: divisions[0] });
     setErrors({});
+    setRowErrors({});
     showToast('Форма заполнена демонстрационными данными.', 'success');
   };
 
-  const rosterCount = form.roster.split('\n').filter((line) => line.trim()).length;
+  const rosterCount = filled(form.players).length;
 
   return (
     <section id="request" className="mx-auto max-w-3xl scroll-mt-24">
@@ -219,17 +319,73 @@ function RequestForm({
             </select>
           </label>
 
-          <label className="block space-y-1.5">
-            <span className={labelClass}>Состав — по одному игроку в строке * ({rosterCount})</span>
-            <textarea
-              value={form.roster}
-              onChange={(event) => set('roster', event.target.value)}
-              rows={8}
-              className={`${inputClass} resize-y font-mono text-xs`}
-              placeholder={'Жумагулов Асылбек, 7, разыгрывающий\nКовалёв Денис, 10, защитник\n…'}
-            />
-            {errors.roster && <span className="block text-[11px] text-loss">{errors.roster}</span>}
-          </label>
+          <fieldset className="space-y-2">
+            <legend className={`${labelClass} mb-1.5`}>
+              Состав * <span className="normal-case tracking-normal">· заполнено {rosterCount}, минимум {MIN_PLAYERS}</span>
+            </legend>
+
+            <div className="hidden grid-cols-[4rem_minmax(0,1fr)_12rem_2.5rem] gap-2 px-1 text-[10px] font-bold uppercase tracking-wider text-muted sm:grid">
+              <span>Номер</span>
+              <span>Фамилия и имя</span>
+              <span>Позиция</span>
+            </div>
+
+            {form.players.map((row, index) => (
+              <div key={index}>
+                <div className="grid grid-cols-[4rem_minmax(0,1fr)_2.5rem] gap-2 sm:grid-cols-[4rem_minmax(0,1fr)_12rem_2.5rem]">
+                  <input
+                    value={row.number}
+                    onChange={(event) => setPlayer(index, { number: event.target.value.replace(/\D/g, '').slice(0, 2) })}
+                    className={`${inputClass} text-center font-mono`}
+                    placeholder="№"
+                    inputMode="numeric"
+                    aria-label={`Номер игрока ${index + 1}`}
+                  />
+                  <input
+                    value={row.name}
+                    onChange={(event) => setPlayer(index, { name: event.target.value })}
+                    className={`${inputClass} ${rowErrors[index] ? 'border-loss' : ''}`}
+                    placeholder={`Игрок ${index + 1}`}
+                    aria-label={`Фамилия и имя игрока ${index + 1}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removePlayer(index)}
+                    title="Убрать игрока"
+                    aria-label={`Убрать игрока ${index + 1}`}
+                    className="flex items-center justify-center rounded-lg border border-line text-muted transition hover:border-loss hover:text-loss sm:order-last"
+                  >
+                    ×
+                  </button>
+                  <select
+                    value={row.position}
+                    onChange={(event) => setPlayer(index, { position: event.target.value })}
+                    className={`${inputClass} col-span-2 col-start-2 sm:col-span-1 sm:col-start-auto ${row.position ? '' : 'text-muted'}`}
+                    aria-label={`Позиция игрока ${index + 1}`}
+                  >
+                    <option value="">Позиция</option>
+                    {POSITIONS.map((item) => (
+                      <option key={item} value={item}>{item}</option>
+                    ))}
+                  </select>
+                </div>
+                {rowErrors[index] && (
+                  <span className="mt-1 block pl-[4.5rem] text-[11px] text-loss">{rowErrors[index]}</span>
+                )}
+              </div>
+            ))}
+
+            {form.players.length < MAX_PLAYERS && (
+              <button
+                type="button"
+                onClick={addPlayer}
+                className="w-full rounded-lg border border-dashed border-line px-3 py-2.5 text-sm font-bold text-muted transition hover:border-accent hover:text-accent"
+              >
+                + Добавить игрока
+              </button>
+            )}
+            {errors.players && <span className="block text-[11px] text-loss">{errors.players}</span>}
+          </fieldset>
 
           <label className="block space-y-1.5">
             <span className={labelClass}>Комментарий</span>
@@ -250,21 +406,14 @@ function RequestForm({
               type="button"
               onClick={() => {
                 clearDraft(DRAFT_KEYS.teamRequest);
-                setForm({ ...EMPTY, division: divisions[0] });
+                setForm(blankForm(divisions[0]));
                 setErrors({});
+                setRowErrors({});
               }}
               className={btn.ghost}
             >
               Очистить
             </button>
-            <a
-              href={CONTACT_TELEGRAM_URL}
-              target="_blank"
-              rel="noreferrer noopener"
-              className={btn.ghost}
-            >
-              Связаться — @{CONTACT_TELEGRAM}
-            </a>
           </div>
 
           <p className="text-[11px] text-muted">
@@ -323,7 +472,10 @@ export default function TeamRequestForm() {
   const hydrated = useHydrated();
   const draft = useClientStore(
     'request-draft',
-    () => loadDraft<Form>(DRAFT_KEYS.teamRequest),
+    () => {
+      const draft = loadDraft<Partial<Form> & { roster?: string }>(DRAFT_KEYS.teamRequest);
+      return draft ? restoreDraft(draft) : null;
+    },
     null,
   );
 

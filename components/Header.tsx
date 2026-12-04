@@ -4,11 +4,9 @@ import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useLeague } from '@/lib/providers';
 import { signOutJudge, useJudge } from '@/lib/judge-auth';
-import GlobalSearch from '@/components/GlobalSearch';
 import BrandLogo from '@/components/BrandLogo';
 import NavLinks, { NavLinksSkeleton } from '@/components/NavLinks';
 import ThemeToggle from '@/components/ThemeToggle';
-import { CONTACT_TELEGRAM_URL } from '@/components/Footer';
 
 export default function Header() {
   const { season, setSeason, seasons, division, setDivision, divisions } = useLeague();
@@ -54,10 +52,6 @@ export default function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden xl:block">
-            <GlobalSearch />
-          </div>
-
           {/* Пока дивизион и сезон единственные, выпадающие списки не нужны. */}
           {divisions.length > 1 && (
             <select
@@ -85,15 +79,6 @@ export default function Header() {
             </select>
           )}
 
-          <a
-            href={CONTACT_TELEGRAM_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="hidden rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-muted transition hover:border-accent hover:text-accent md:inline-flex"
-          >
-            Связаться
-          </a>
-
           <ThemeToggle />
 
           {account ? (
@@ -112,9 +97,6 @@ export default function Header() {
               {userOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
                   <p className="border-b border-line px-4 py-2 text-[11px] text-muted">Судья · {account.email}</p>
-                  <Link href="/scorer" onClick={closeAll} className="block px-4 py-2.5 text-sm hover:bg-surface2">
-                    Судейский столик
-                  </Link>
                   <Link href="/matches" onClick={closeAll} className="block px-4 py-2.5 text-sm hover:bg-surface2">
                     Архив протоколов
                   </Link>
@@ -146,9 +128,7 @@ export default function Header() {
       {/* Мобильное меню */}
       {menuOpen && (
         <div className="border-t border-line bg-surface px-4 py-3 lg:hidden">
-          <GlobalSearch onNavigate={closeAll} />
-
-          <nav className="mt-3 grid gap-1">
+          <nav className="grid gap-1">
             <Suspense fallback={<NavLinksSkeleton variant="mobile" />}>
               <NavLinks variant="mobile" onNavigate={closeAll} />
             </Suspense>
@@ -160,15 +140,6 @@ export default function Header() {
                 Вход для судей
               </Link>
             )}
-            <a
-              href="https://t.me/miroslawvwv"
-              target="_blank"
-              rel="noreferrer noopener"
-              onClick={closeAll}
-              className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-surface2"
-            >
-              Связаться
-            </a>
           </nav>
 
           {(divisions.length > 1 || seasons.length > 1) && (

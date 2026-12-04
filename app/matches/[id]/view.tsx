@@ -5,6 +5,8 @@ import { useMemo, useState } from 'react';
 import { useLeague } from '@/lib/providers';
 import { useLiveFeed } from '@/lib/live-feed';
 import { headToHead } from '@/lib/standings';
+import { matchOutlook } from '@/lib/prediction';
+import { MatchRoster, WinChances } from '@/components/MatchPreview';
 import { teamTotals } from '@/lib/league-stats';
 import { fmtDate, pct, weekday } from '@/lib/format';
 import BoxScoreTable from '@/components/BoxScoreTable';
@@ -99,6 +101,11 @@ export default function MatchView({ matchId }: { matchId: string }) {
 
   const h2h = useMemo(
     () => (match ? headToHead(allMatches, match.home.name, match.away.name).filter((m) => m.status === 'final') : []),
+    [allMatches, match],
+  );
+
+  const outlook = useMemo(
+    () => (match && match.status === 'scheduled' ? matchOutlook(match, allMatches) : null),
     [allMatches, match],
   );
 
@@ -198,12 +205,20 @@ export default function MatchView({ matchId }: { matchId: string }) {
       </Card>
 
       {!played ? (
-        <Card className="p-6 text-center">
-          <p className="text-sm text-muted">
-            Матч ещё не сыгран. Протокол и статистика появятся здесь сразу после финальной сирены.
-          </p>
-          <Link href="/scorer" className={`${btn.primary} mt-4`}>Открыть судейский столик</Link>
-        </Card>
+        <div className="space-y-4">
+          {outlook && <WinChances outlook={outlook} />}
+
+          <div>
+            <h2 className="mb-1 text-lg font-black">Заявка на матч</h2>
+            <p className="mb-3 text-xs text-muted">
+              Игроки, заявленные командами. Протокол и статистика появятся после финальной сирены.
+            </p>
+            <div className="grid gap-4 md:grid-cols-2">
+              <MatchRoster team={match.home.name} side="Хозяева" />
+              <MatchRoster team={match.away.name} side="Гости" />
+            </div>
+          </div>
+        </div>
       ) : (
         <>
           <div className="mb-4">

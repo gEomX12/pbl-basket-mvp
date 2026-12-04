@@ -178,7 +178,6 @@ function Broadcast({ match }: { match: ArchivedMatch }) {
           <button type="button" onClick={() => setShowBox((value) => !value)} className={btn.ghost}>
             {showBox ? 'Скрыть протокол' : 'Показать протокол'}
           </button>
-          <Link href="/scorer" className={btn.ghost}>Судейский столик</Link>
         </div>
       </Card>
 
