@@ -3,8 +3,6 @@ import Link from 'next/link';
 import { CURRENT_SEASON } from '@/lib/league-data';
 
 export const CONTACT_EMAIL = 'pblbasketinfo@gmail.com';
-export const CONTACT_TELEGRAM = 'miroslawvwv';
-export const CONTACT_TELEGRAM_URL = `https://t.me/${CONTACT_TELEGRAM}`;
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -75,23 +73,9 @@ export default function Footer() {
           <h2 className="mb-3 text-[11px] font-black uppercase tracking-widest text-muted">
             Контакты
           </h2>
-          <ul className="space-y-2 text-sm">
-            <li>
-              <a
-                href={CONTACT_TELEGRAM_URL}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="text-muted transition hover:text-accent"
-              >
-                Telegram @{CONTACT_TELEGRAM}
-              </a>
-            </li>
-            <li>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="text-muted transition hover:text-accent">
-                {CONTACT_EMAIL}
-              </a>
-            </li>
-          </ul>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-sm text-muted transition hover:text-accent">
+            {CONTACT_EMAIL}
+          </a>
         </div>
       </div>
 

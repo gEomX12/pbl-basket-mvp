@@ -8,7 +8,7 @@ import { loadRequests, saveRequest } from '@/lib/storage';
 import { submitApplication } from '@/lib/applications';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { fmtDate } from '@/lib/format';
-import { CONTACT_EMAIL, CONTACT_TELEGRAM, CONTACT_TELEGRAM_URL } from '@/components/Footer';
+import { CONTACT_EMAIL } from '@/components/Footer';
 import Toast, { type ToastTone } from '@/components/Toast';
 import { Card, SectionTitle, btn, inputClass, labelClass } from '@/components/ui';
 import type { TeamRequest } from '@/types/match';
@@ -453,11 +453,7 @@ function RequestForm({
       )}
 
       <p className="mt-6 text-center text-xs text-muted">
-        Вопросы по участию — Telegram{' '}
-        <a href={CONTACT_TELEGRAM_URL} target="_blank" rel="noreferrer noopener" className="font-bold text-accent">
-          @{CONTACT_TELEGRAM}
-        </a>{' '}
-        или почта{' '}
+        Вопросы по участию — пишите на почту{' '}
         <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-accent">
           {CONTACT_EMAIL}
         </a>
